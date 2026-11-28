@@ -177,5 +177,155 @@ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','
 }
 render();
 </script>
+  
+<script>
+(function(){
+const guideItems = [
+{name:"Мочка уха",cat:"Ухо",time:"6–8 недель и дольше",type:"body",note:"Мягкие ткани мочки обычно заживают быстрее хряща."},
+{name:"Хеликс",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол хряща верхней части уха. Особенно важно избегать давления во время сна."},
+{name:"Флэт",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол плоской части хряща. Может раздражаться от наушников и давления."},
+{name:"Конх",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол центральной части ушного хряща."},
+{name:"Трагус",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол козелка уха. Следи, чтобы на украшение не давили наушники."},
+{name:"Рук (Rook)",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол внутренней складки хряща."},
+{name:"Дэйс (Daith)",cat:"Ухо",time:"6–9 месяцев и дольше",type:"body",note:"Прокол внутренней хрящевой складки. Важно не травмировать украшение."},
+{name:"Индастриал",cat:"Ухо",time:"6–12 месяцев и дольше",type:"body",note:"Два прокола, соединённые одним украшением. Требует особого внимания к анатомии и давлению."},
+{name:"Нострил",cat:"Нос",time:"3–4 месяца и дольше",type:"body",note:"Прокол крыла носа. Внутренняя часть канала может заживать дольше внешней."},
+{name:"Септум",cat:"Нос",time:"6–8 недель и дольше",type:"body",note:"При правильном размещении прокол проходит через мягкую ткань перегородки."},
+{name:"Бридж",cat:"Нос",time:"3–4 месяца и дольше",type:"body",note:"Поверхностный прокол переносицы. Возможны миграция и отторжение."},
+{name:"Бровь",cat:"Лицо",time:"6–8 недель и дольше",type:"body",note:"Поверхностный прокол. Важно избегать зацепов и механических повреждений."},
+{name:"Лабрет и другие проколы губ",cat:"Рот",time:"2–3 месяца и дольше",type:"oral",note:"Прокол губы требует ухода как за наружной частью кожи, так и за слизистой рта."},
+{name:"Язык",cat:"Рот",time:"6–8 недель и дольше",type:"oral",note:"В первые дни возможен отёк. При затруднении дыхания или глотания нужна экстренная помощь."},
+{name:"Пупок",cat:"Тело",time:"6–9 месяцев и дольше",type:"body",note:"Заживление может затягиваться из-за трения одеждой и движений тела."},
+{name:"Соски",cat:"Тело",time:"6–9 месяцев и дольше",type:"body",note:"Сроки индивидуальны и зависят в том числе от анатомии."},
+{name:"Микродермал",cat:"Тело",time:"3–4 месяца и дольше",type:"body",note:"Поверхностный якорь. Возможны раздражение, миграция и отторжение."},
+{name:"Поверхностный пирсинг",cat:"Тело",time:"6–9 месяцев и дольше",type:"body",note:"Срок зависит от места установки, анатомии и нагрузки на украшение."}
+];
+
+const main=document.querySelector("main");
+const nav=document.querySelector("nav");
+if(!main||!nav)return;
+
+const btn=document.createElement("button");
+btn.textContent="СПРАВОЧНИК";
+btn.className="guide-nav-button";
+btn.onclick=showGuide;
+nav.appendChild(btn);
+
+const section=document.createElement("section");
+section.id="guide";
+section.className="hidden";
+section.innerHTML=`
+<h2>Справочник LOVA CARE ❤️</h2>
+<p>Выбери свой прокол, чтобы узнать ориентировочный срок заживления и правила ухода.</p>
+<input id="guideSearch" placeholder="Поиск прокола..." oninput="renderGuide()">
+<select id="guideCategory" onchange="renderGuide()">
+<option value="">Все категории</option>
+<option>Ухо</option>
+<option>Нос</option>
+<option>Лицо</option>
+<option>Рот</option>
+<option>Тело</option>
+</select>
+<div id="guideCards"></div>
+<div id="guideDetail" class="hidden"></div>
+<div class="card">
+<strong>Важно ❤️</strong>
+<p>Сроки ориентировочные. Даже если прокол перестал болеть, это не означает, что канал полностью зажил. Не меняй украшение только по календарю.</p>
+</div>`;
+main.appendChild(section);
+
+const oldShow=window.show;
+window.show=function(id){
+section.classList.add("hidden");
+oldShow(id);
+};
+
+window.showGuide=function(){
+["home","add","diary","profile"].forEach(id=>{
+document.getElementById(id).classList.add("hidden");
+});
+section.classList.remove("hidden");
+document.getElementById("guideCards").classList.remove("hidden");
+document.getElementById("guideDetail").classList.add("hidden");
+renderGuide();
+};
+
+window.renderGuide=function(){
+const search=document.getElementById("guideSearch").value.toLowerCase().trim();
+const category=document.getElementById("guideCategory").value;
+const filtered=guideItems.map((item,index)=>({...item,index})).filter(item=>
+item.name.toLowerCase().includes(search)&&(!category||item.cat===category)
+);
+document.getElementById("guideCards").innerHTML=filtered.length?
+filtered.map(item=>`
+<div class="card">
+<strong>${item.name}</strong>
+<p><small>${item.cat}</small></p>
+<p>⏳ ${item.time}</p>
+<button class="secondary" onclick="openPiercingGuide(${item.index})">Подробнее →</button>
+</div>`).join(""):'<div class="card">Ничего не найдено</div>';
+};
+
+window.openPiercingGuide=function(index){
+const p=guideItems[index];
+document.getElementById("guideCards").classList.add("hidden");
+const detail=document.getElementById("guideDetail");
+detail.classList.remove("hidden");
+
+const care=p.type==="oral"?`
+<h3>Уход за проколами в области рта</h3>
+<ul>
+<li>Мой руки перед любым контактом с украшением.</li>
+<li>Для слизистой используй подходящий ополаскиватель без спирта и перекиси.</li>
+<li>После еды ополаскивай рот чистой водой.</li>
+<li>Не играй украшением и не прикусывай его.</li>
+<li>Избегай поцелуев и орального контакта в период заживления.</li>
+<li>Наружную часть прокола губы очищай стерильным физраствором.</li>
+</ul>`:`
+<h3>Уход за проколом</h3>
+<ul>
+<li>Мой руки перед прикосновением к проколу.</li>
+<li>Используй стерильный физраствор 0,9% без добавок.</li>
+<li>Аккуратно удаляй размягчённые загрязнения, не сдирая корочки.</li>
+<li>Осторожно промокай чистой одноразовой салфеткой.</li>
+<li>Не вращай и не двигай украшение.</li>
+<li>Не спи на свежем проколе уха.</li>
+<li>Избегай трения, давления и зацепов.</li>
+</ul>
+<h3>Чего избегать</h3>
+<ul>
+<li>Спирта, перекиси водорода и йода.</li>
+<li>Мазей без назначения врача.</li>
+<li>Самостоятельной смены украшения во время заживления.</li>
+<li>Чрезмерной обработки.</li>
+<li>Бассейнов, озёр и джакузи во время заживления.</li>
+</ul>`;
+
+detail.innerHTML=`
+<button class="secondary" onclick="backToGuide()">← Назад к справочнику</button>
+<div class="card">
+<h2>${p.name}</h2>
+<p><strong>Ориентировочный срок:</strong></p>
+<div class="stat">${p.time}</div>
+<p>${p.note}</p>
+${care}
+</div>
+<div class="card">
+<h3>Когда нужна медицинская помощь?</h3>
+<p>Обратись к врачу при сильной или нарастающей боли, выраженном отёке, горячей коже, густых выделениях с неприятным запахом, красных полосах от прокола, температуре или ознобе.</p>
+<p><strong>Не снимай украшение самостоятельно при подозрении на инфекцию:</strong> сначала обратись за медицинской помощью.</p>
+</div>
+<p><small>Информация ознакомительная и не заменяет консультацию врача и индивидуальные рекомендации квалифицированного пирсера.</small></p>`;
+};
+
+window.backToGuide=function(){
+document.getElementById("guideDetail").classList.add("hidden");
+document.getElementById("guideCards").classList.remove("hidden");
+};
+
+renderGuide();
+})();
+</script>
+
 </body>
 </html>
