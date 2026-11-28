@@ -214,7 +214,7 @@ if(!main||!nav)return;
 const btn=document.createElement("button");
 btn.textContent="СПРАВОЧНИК";
 btn.className="guide-nav-button";
-btn.onclick=showGuide;
+btn.onclick=function(){window.showGuide();};
 nav.appendChild(btn);
 
 const section=document.createElement("section");
