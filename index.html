@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#702b38">
+<title>LOVA CARE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5eee4;color:#29201e;font-family:Georgia,serif}
+header{background:#702b38;color:#f8eee3;text-align:center;padding:27px 15px}
+h1{font-size:35px;letter-spacing:5px;margin:0}
+header p{font-size:10px;letter-spacing:2px}
+.tag{font-style:italic;font-size:15px;margin-top:12px}
+nav{display:flex;justify-content:space-around;background:#eaded0;padding:12px 3px;position:sticky;top:0}
+nav button{border:0;background:none;color:#702b38;font-size:12px;font-weight:bold}
+main{padding:18px;max-width:600px;margin:auto}
+h2{color:#702b38}
+.card{background:#fffaf3;border:1px solid #dfcdbb;border-radius:13px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #cdb9a8;border-radius:8px;background:#fffdf9;font:15px Arial}
+button.action{background:#702b38;color:white;border:0;border-radius:9px;padding:13px 18px;font-size:14px;width:100%;margin-top:7px}
+button.secondary{background:#eaded0;color:#702b38;border:0;border-radius:8px;padding:9px}
+small{color:#78665d}
+.hidden{display:none}
+.procedure{border-left:4px solid #702b38}
+.stat{font-size:27px;color:#702b38}
+footer{text-align:center;color:#8b7468;padding:25px;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+<h1>LOVA CARE</h1>
+<p>TATTOO & PIERCING AFTERCARE</p>
+<div class="tag">Твой личный дневник заживления ❤️</div>
+</header>
+<nav>
+<button onclick="show('home')">ГЛАВНАЯ</button>
+<button onclick="show('add')">ДОБАВИТЬ</button>
+<button onclick="show('diary')">ДНЕВНИК</button>
+<button onclick="show('profile')">ПРОФИЛЬ</button>
+</nav>
+<main>
+<section id="home">
+<h2>Добро пожаловать ❤️</h2>
+<p>Твоя история татуировок и пирсинга в одном месте.</p>
+<div class="card">
+<div>Мои татуировки</div><div class="stat" id="tatCount">0</div>
+</div>
+<div class="card">
+<div>Мои проколы</div><div class="stat" id="pierCount">0</div>
+</div>
+<h2>Мои процедуры</h2>
+<div id="list"></div>
+<button class="action" onclick="show('add')">+ Добавить процедуру</button>
+</section>
+
+<section id="add" class="hidden">
+<h2>Новая процедура</h2>
+<label>Тип процедуры</label>
+<select id="kind">
+<option value="Пирсинг">Пирсинг</option>
+<option value="Татуировка">Татуировка</option>
+</select>
+<label>Название или место</label>
+<input id="place" placeholder="Например, хеликс или предплечье">
+<label>Дата процедуры</label>
+<input id="date" type="date">
+<label>Как сейчас ощущается?</label>
+<select id="symptom">
+<option>Нет жалоб</option>
+<option>Небольшой дискомфорт</option>
+<option>Есть боль или отёк</option>
+<option>Есть покраснение или выделения</option>
+</select>
+<label>Заметка</label>
+<textarea id="note" placeholder="Дополнительная информация"></textarea>
+<button class="action" onclick="addItem()">Сохранить процедуру</button>
+</section>
+
+<section id="diary" class="hidden">
+<h2>Дневник заживления</h2>
+<p>Выбери процедуру, чтобы посмотреть её историю.</p>
+<div id="diaryList"></div>
+</section>
+
+<section id="profile" class="hidden">
+<h2>Мой профиль</h2>
+<div class="card">
+<strong>LOVA CARE</strong>
+<p>Личный помощник по уходу за татуировками и пирсингом.</p>
+<p>Мастер: Анастасия Самойлова</p>
+<p>Lova Studio</p>
+</div>
+<div class="card">
+<strong>Важная информация</strong>
+<p>Приложение помогает вести дневник, но не ставит диагнозы. При нарастающей боли, жаре кожи, выраженном отёке, гное или температуре обратись за медицинской помощью.</p>
+</div>
+</section>
+</main>
+<footer>LOVA CARE · BY LOVA STUDIO</footer>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let items=[];
+try{items=JSON.parse(localStorage.getItem('lovaItems')||'[]')}catch(e){items=[]}
+
+function save(){
+localStorage.setItem('lovaItems',JSON.stringify(items));
+render();
+}
+function show(id){
+['home','add','diary','profile'].forEach(x=>
+document.getElementById(x).classList.toggle('hidden',x!==id));
+if(id==='diary')renderDiary();
+}
+function addItem(){
+const kind=document.getElementById('kind').value;
+const place=document.getElementById('place').value.trim();
+const date=document.getElementById('date').value;
+if(!place||!date){alert('Заполни название и дату процедуры');return}
+if(date>new Date().toISOString().slice(0,10)){alert('Дата процедуры не может быть в будущем');return}
+items.push({
+id:Date.now(),kind,place,date,
+symptom:document.getElementById('symptom').value,
+note:document.getElementById('note').value,
+history:[]
+});
+document.getElementById('place').value='';
+document.getElementById('note').value='';
+save();show('home');
+}
+function days(date){
+const a=new Date(date+'T00:00:00');
+const b=new Date();b.setHours(0,0,0,0);
+return Math.max(0,Math.floor((b-a)/86400000));
+}
+function render(){
+document.getElementById('tatCount').textContent=items.filter(x=>x.kind==='Татуировка').length;
+document.getElementById('pierCount').textContent=items.filter(x=>x.kind==='Пирсинг').length;
+document.getElementById('list').innerHTML=items.length?items.map(x=>`
+<div class="card procedure">
+<strong>${escapeHtml(x.place)}</strong><br>
+<small>${x.kind} · ${x.date}</small>
+<p>День заживления: <strong>${days(x.date)}</strong></p>
+<p>${escapeHtml(x.symptom)}</p>
+<button class="secondary" onclick="details(${x.id})">Открыть дневник</button>
+</div>`).join(''):'<div class="card">Пока нет процедур. Добавь первую!</div>';
+}
+function renderDiary(){
+document.getElementById('diaryList').innerHTML=items.length?items.map(x=>`
+<div class="card">
+<strong>${escapeHtml(x.place)}</strong>
+<p>Прошло дней: ${days(x.date)}</p>
+<p>Последнее состояние: ${escapeHtml(x.symptom)}</p>
+<p>${escapeHtml(x.note)}</p>
+<button class="secondary" onclick="details(${x.id})">Добавить запись</button>
+</div>`).join(''):'<p>Дневник пока пуст.</p>';
+}
+function details(id){
+const x=items.find(a=>a.id===id);if(!x)return;
+const text=prompt('Как изменилось состояние прокола или татуировки?');
+if(text===null)return;
+const state=prompt('Укажи текущее состояние: нет жалоб / дискомфорт / боль или отёк / покраснение или выделения',x.symptom);
+if(state===null)return;
+x.history.push({date:new Date().toLocaleDateString('ru-RU'),text,state});
+x.symptom=state;
+save();show('diary');
+alert('Запись сохранена ❤️');
+}
+function escapeHtml(s){
+return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+render();
+</script>
+</body>
+</html>
